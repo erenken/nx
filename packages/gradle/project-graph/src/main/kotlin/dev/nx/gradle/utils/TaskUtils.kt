@@ -24,7 +24,7 @@ fun processTask(
     dependencies: MutableSet<Dependency>,
     targetNameOverrides: Map<String, String>,
     gitIgnoreClassifier: GitIgnoreClassifier,
-    targetNamePrefix: String = ""
+    targetNamePrefix: String = "",
 ): MutableMap<String, Any?> {
   val logger = task.logger
   logger.info("NxProjectReportTask: process $task for $projectRoot")
@@ -64,7 +64,13 @@ fun processTask(
   // process inputs
   val inputs =
       getInputsForTask(
-          dependsOnTasks, task, projectRoot, workspaceRoot, externalNodes, gitIgnoreClassifier)
+          dependsOnTasks,
+          task,
+          projectRoot,
+          workspaceRoot,
+          externalNodes,
+          gitIgnoreClassifier,
+      )
   if (!inputs.isNullOrEmpty()) {
     logger.info("${task}: processed ${inputs.size} inputs")
     target["inputs"] = inputs
@@ -74,7 +80,10 @@ fun processTask(
 
   val metadata =
       getMetadata(
-          task.description ?: "Run ${projectBuildPath}.${task.name}", projectBuildPath, task.name)
+          task.description ?: "Run ${projectBuildPath}.${task.name}",
+          projectBuildPath,
+          task.name,
+      )
   target["metadata"] = metadata
 
   target["options"] =
@@ -82,7 +91,8 @@ fun processTask(
         mapOf(
             "taskName" to "${projectBuildPath}:${task.name}",
             "continuous" to true,
-            "excludeDependsOn" to shouldExcludeDependsOn(task))
+            "excludeDependsOn" to shouldExcludeDependsOn(task),
+        )
       } else {
         mapOf("taskName" to "${projectBuildPath}:${task.name}")
       }
@@ -116,7 +126,7 @@ fun getInputsForTask(
     projectRoot: String,
     workspaceRoot: String,
     externalNodes: MutableMap<String, ExternalNode>? = null,
-    gitIgnoreClassifier: GitIgnoreClassifier
+    gitIgnoreClassifier: GitIgnoreClassifier,
 ): List<Any>? {
   return try {
     val inputs = mutableListOf<Any>()
@@ -227,7 +237,8 @@ fun getDependsOnTask(task: Task): Set<Task> {
           task.dependsOn.filterIsInstance<Task>().toSet()
         } catch (e: Exception) {
           task.logger.info(
-              "Cannot access task.dependsOn for ${task.path}, possibly due to configuration cache: ${e.message}")
+              "Cannot access task.dependsOn for ${task.path}, possibly due to configuration cache: ${e.message}",
+          )
           emptySet()
         }
 
@@ -238,7 +249,8 @@ fun getDependsOnTask(task: Task): Set<Task> {
           task.taskDependencies.getDependencies(task)
         } catch (e: UnsupportedOperationException) {
           task.logger.info(
-              "Cannot access taskDependencies for ${task.path} due to configuration cache restrictions")
+              "Cannot access taskDependencies for ${task.path} due to configuration cache restrictions",
+          )
           emptySet()
         } catch (e: Exception) {
           task.logger.info("Error calling getDependencies for ${task.path}: ${e.message}")
@@ -274,7 +286,7 @@ fun getDependsOnForTask(
     task: Task,
     dependencies: MutableSet<Dependency>? = null,
     targetNameOverrides: Map<String, String> = emptyMap(),
-    targetNamePrefix: String = ""
+    targetNamePrefix: String = "",
 ): List<String>? {
 
   // Helper function to apply prefix to target names
@@ -295,15 +307,19 @@ fun getDependsOnForTask(
       val depProject = depTask.project
       val taskProject = task.project
 
-      if (task.name != "buildDependents" &&
-          depProject != taskProject &&
-          dependencies != null &&
-          taskProject.buildFile.exists()) {
+      if (
+          task.name != "buildDependents" &&
+              depProject != taskProject &&
+              dependencies != null &&
+              taskProject.buildFile.exists()
+      ) {
         dependencies.add(
             Dependency(
                 taskProject.projectDir.path,
                 depProject.projectDir.path,
-                taskProject.buildFile.path))
+                taskProject.buildFile.path,
+            ),
+        )
       }
 
       if (depProject.buildFile.path != null && depProject.buildFile.exists()) {
@@ -313,7 +329,8 @@ fun getDependsOnForTask(
                   targetNameOverrides["testTargetName"]!!
                 } else {
                   depTask.name
-                })
+                },
+            )
         "${depProject.name}:${taskName}"
       } else {
         null
@@ -376,7 +393,7 @@ fun getMetadata(
     description: String?,
     projectBuildPath: String,
     helpTaskName: String,
-    nonAtomizedTarget: String? = null
+    nonAtomizedTarget: String? = null,
 ): Map<String, Any?> {
   val gradlewCommand = getGradlewCommand()
   return mapOf(
@@ -384,7 +401,8 @@ fun getMetadata(
       "technologies" to arrayOf("gradle"),
       "help" to
           mapOf("command" to "$gradlewCommand help --task ${projectBuildPath}:${helpTaskName}"),
-      "nonAtomizedTarget" to nonAtomizedTarget)
+      "nonAtomizedTarget" to nonAtomizedTarget,
+  )
 }
 
 /**
@@ -404,7 +422,7 @@ fun getMetadata(
 fun getExternalDepFromInputFile(
     inputFile: String,
     externalNodes: MutableMap<String, ExternalNode>?,
-    logger: org.gradle.api.logging.Logger
+    logger: org.gradle.api.logging.Logger,
 ): String? {
   try {
     val segments = inputFile.split("/")

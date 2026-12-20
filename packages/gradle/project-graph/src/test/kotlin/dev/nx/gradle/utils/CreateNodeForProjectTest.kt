@@ -34,7 +34,8 @@ class CreateNodeForProjectTest {
             project = project,
             targetNameOverrides = targetNameOverrides,
             workspaceRoot = workspaceRoot,
-            atomized = true)
+            atomized = true,
+        )
 
     // Assert
     val projectRoot = project.projectDir.absolutePath

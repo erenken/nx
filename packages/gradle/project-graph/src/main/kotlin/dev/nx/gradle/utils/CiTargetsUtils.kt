@@ -19,7 +19,7 @@ fun addTestCiTargets(
     projectRoot: String,
     workspaceRoot: String,
     ciTestTargetName: String,
-    gitIgnoreClassifier: GitIgnoreClassifier
+    gitIgnoreClassifier: GitIgnoreClassifier,
 ) {
   ensureTargetGroupExists(targetGroups, testCiTargetGroup)
 
@@ -35,7 +35,8 @@ fun addTestCiTargets(
       workspaceRoot,
       ciTestTargetName,
       ciDependsOn,
-      gitIgnoreClassifier)
+      gitIgnoreClassifier,
+  )
 
   ensureParentCiTarget(
       targets,
@@ -46,7 +47,8 @@ fun addTestCiTargets(
       projectRoot,
       workspaceRoot,
       ciDependsOn,
-      gitIgnoreClassifier)
+      gitIgnoreClassifier,
+  )
 }
 
 private fun processTestFiles(
@@ -59,7 +61,7 @@ private fun processTestFiles(
     workspaceRoot: String,
     ciTestTargetName: String,
     ciDependsOn: MutableList<Map<String, String>>,
-    gitIgnoreClassifier: GitIgnoreClassifier
+    gitIgnoreClassifier: GitIgnoreClassifier,
 ) {
   testFiles
       .filter { isTestFile(it, workspaceRoot) }
@@ -75,11 +77,13 @@ private fun processTestFiles(
                   testTask,
                   projectRoot,
                   workspaceRoot,
-                  gitIgnoreClassifier)
+                  gitIgnoreClassifier,
+              )
           targetGroups[testCiTargetGroup]?.add(targetName)
 
           ciDependsOn.add(
-              mapOf("target" to targetName, "projects" to "self", "params" to "forward"))
+              mapOf("target" to targetName, "projects" to "self", "params" to "forward"),
+          )
         }
       }
 }
@@ -105,7 +109,7 @@ private fun buildTestCiTarget(
     testTask: Task,
     projectRoot: String,
     workspaceRoot: String,
-    gitIgnoreClassifier: GitIgnoreClassifier
+    gitIgnoreClassifier: GitIgnoreClassifier,
 ): MutableMap<String, Any?> {
   val taskInputs =
       getInputsForTask(null, testTask, projectRoot, workspaceRoot, null, gitIgnoreClassifier)
@@ -116,11 +120,13 @@ private fun buildTestCiTarget(
           "options" to
               mapOf(
                   "taskName" to "${projectBuildPath}:${testTask.name}",
-                  "testClassName" to testClassPackagePath),
+                  "testClassName" to testClassPackagePath,
+              ),
           "metadata" to
               getMetadata("Runs Gradle test $testClassPackagePath in CI", projectBuildPath, "test"),
           "cache" to true,
-          "inputs" to taskInputs)
+          "inputs" to taskInputs,
+      )
 
   getOutputsForTask(testTask, projectRoot, workspaceRoot)
       ?.takeIf { it.isNotEmpty() }
@@ -141,7 +147,7 @@ private fun ensureParentCiTarget(
     projectRoot: String,
     workspaceRoot: String,
     ciDependsOn: List<Map<String, String>>,
-    gitIgnoreClassifier: GitIgnoreClassifier
+    gitIgnoreClassifier: GitIgnoreClassifier,
 ) {
   if (ciDependsOn.isNotEmpty()) {
     val taskInputs =
@@ -153,7 +159,8 @@ private fun ensureParentCiTarget(
             "metadata" to getMetadata("Runs all Gradle tests in CI", projectBuildPath, "test"),
             "cache" to true,
             "inputs" to taskInputs,
-            "dependsOn" to ciDependsOn)
+            "dependsOn" to ciDependsOn,
+        )
 
     targetGroups[testCiTargetGroup]?.add(ciTestTargetName)
 
