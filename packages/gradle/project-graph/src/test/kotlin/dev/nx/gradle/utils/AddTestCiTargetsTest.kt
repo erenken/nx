@@ -57,7 +57,8 @@ class AddTestCiTargetsTest {
         projectRoot = projectRoot.absolutePath,
         workspaceRoot = workspaceRoot.absolutePath,
         ciTestTargetName = ciTestTargetName,
-        gitIgnoreClassifier = gitIgnoreClassifier)
+        gitIgnoreClassifier = gitIgnoreClassifier,
+    )
 
     // Assert each test file created a CI target
     assertTrue(targets.containsKey("ci--MyFirstTest"))
@@ -88,7 +89,8 @@ class AddTestCiTargetsTest {
           replaceRootInPath(file.path, projectRoot.absolutePath, workspaceRoot.absolutePath)
       assertTrue(
           expectedInput in actualInputStrings,
-          "Expected input '$expectedInput' not found in actual inputs: $actualInputStrings")
+          "Expected input '$expectedInput' not found in actual inputs: $actualInputStrings",
+      )
     }
 
     assertEquals("nx:noop", parentCi["executor"])
@@ -118,7 +120,8 @@ class AddTestCiTargetsTest {
         projectRoot = projectRoot.absolutePath,
         workspaceRoot = workspaceRoot.absolutePath,
         ciTestTargetName = ciTestTargetName,
-        gitIgnoreClassifier = gitIgnoreClassifier)
+        gitIgnoreClassifier = gitIgnoreClassifier,
+    )
 
     // Should create targets using regex-based approach since no compiled classes exist
     assertTrue(targets.containsKey("ci--DefaultTest"))
@@ -140,7 +143,8 @@ class AddTestCiTargetsTest {
                   void testMethod() {}
               }
               """
-                  .trimIndent())
+                  .trimIndent(),
+          )
         }
 
     val concreteTestFile =
@@ -156,7 +160,8 @@ class AddTestCiTargetsTest {
                   void testMethod() {}
               }
               """
-                  .trimIndent())
+                  .trimIndent(),
+          )
         }
 
     val testFiles = project.files(abstractTestFile, concreteTestFile)
@@ -174,16 +179,20 @@ class AddTestCiTargetsTest {
         projectRoot = projectRoot.absolutePath,
         workspaceRoot = workspaceRoot.absolutePath,
         ciTestTargetName = ciTestTargetName,
-        gitIgnoreClassifier = gitIgnoreClassifier)
+        gitIgnoreClassifier = gitIgnoreClassifier,
+    )
 
     // Abstract class should not create a CI target
     assertTrue(
         !targets.containsKey("ci--AbstractTest"),
-        "Abstract test classes should not create CI targets")
+        "Abstract test classes should not create CI targets",
+    )
 
     // Concrete class should create a CI target
     assertTrue(
-        targets.containsKey("ci--ConcreteTest"), "Concrete test classes should create CI targets")
+        targets.containsKey("ci--ConcreteTest"),
+        "Concrete test classes should create CI targets",
+    )
     assertTrue(targets.containsKey("ci"))
   }
 }

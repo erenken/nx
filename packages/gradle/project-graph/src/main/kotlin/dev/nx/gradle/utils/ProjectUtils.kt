@@ -13,7 +13,7 @@ fun createNodeForProject(
     targetNameOverrides: Map<String, String>,
     workspaceRoot: String,
     atomized: Boolean,
-    targetNamePrefix: String = ""
+    targetNamePrefix: String = "",
 ): GradleNodeReport {
   val logger = project.logger
   logger.info("${Date()} ${project.name} createNodeForProject: get nodes and dependencies")
@@ -24,7 +24,8 @@ fun createNodeForProject(
         getDependenciesForProject(project)
       } catch (e: Exception) {
         logger.info(
-            "${Date()} ${project.name} createNodeForProject: get dependencies error: ${e.message}")
+            "${Date()} ${project.name} createNodeForProject: get dependencies error: ${e.message}",
+        )
         mutableSetOf()
       }
   logger.info("${Date()} ${project.name} createNodeForProject: got dependencies")
@@ -36,7 +37,13 @@ fun createNodeForProject(
   try {
     val gradleTargets: GradleTargets =
         processTargetsForProject(
-            project, dependencies, targetNameOverrides, workspaceRoot, atomized, targetNamePrefix)
+            project,
+            dependencies,
+            targetNameOverrides,
+            workspaceRoot,
+            atomized,
+            targetNamePrefix,
+        )
     val projectRoot = project.projectDir.path
 
     // Read project-level nx config if it exists
@@ -55,11 +62,13 @@ fun createNodeForProject(
             metadata =
                 NodeMetadata(gradleTargets.targetGroups, listOf("gradle"), projectDescription),
             name = projectName,
-            nxConfig = nxConfig)
+            nxConfig = nxConfig,
+        )
     nodes = mapOf(projectRoot to projectNode)
     externalNodes = gradleTargets.externalNodes
     logger.info(
-        "${Date()} ${project.name} createNodeForProject: get nodes and external nodes for $projectRoot")
+        "${Date()} ${project.name} createNodeForProject: get nodes and external nodes for $projectRoot",
+    )
   } catch (e: Exception) {
     logger.info("${project.name}: get nodes error: ${e.message}")
     nodes = emptyMap()
@@ -72,7 +81,11 @@ fun createNodeForProject(
         null
       }
   return GradleNodeReport(
-      nodes, dependencies, externalNodes, buildFileRelativePath?.let { listOf(it) } ?: emptyList())
+      nodes,
+      dependencies,
+      externalNodes,
+      buildFileRelativePath?.let { listOf(it) } ?: emptyList(),
+  )
 }
 
 /**
@@ -86,7 +99,7 @@ fun processTargetsForProject(
     targetNameOverrides: Map<String, String>,
     workspaceRoot: String,
     atomized: Boolean,
-    targetNamePrefix: String = ""
+    targetNamePrefix: String = "",
 ): GradleTargets {
   val targets: NxTargets = mutableMapOf()
   val targetGroups: TargetGroups = mutableMapOf()
@@ -116,7 +129,8 @@ fun processTargetsForProject(
   val hasCiTestTarget = ciTestTargetBaseName != null && testTasks.isNotEmpty() && atomized
 
   logger.info(
-      "${project.name}: hasCiTestTarget = $hasCiTestTarget (ciTestTargetName=$ciTestTargetBaseName, testTasks.size=${testTasks.size}, atomized=$atomized)")
+      "${project.name}: hasCiTestTarget = $hasCiTestTarget (ciTestTargetName=$ciTestTargetBaseName, testTasks.size=${testTasks.size}, atomized=$atomized)",
+  )
 
   project.tasks.forEach { task ->
     try {
@@ -130,7 +144,8 @@ fun processTargetsForProject(
                 targetNameOverrides["testTargetName"]!!
               } else {
                 task.name
-              })
+              },
+          )
 
       // Group task under its group if available, using the overridden name
       task.group
@@ -147,7 +162,8 @@ fun processTargetsForProject(
               dependencies,
               targetNameOverrides,
               gitIgnoreClassifier,
-              targetNamePrefix)
+              targetNamePrefix,
+          )
 
       targets[targetName] = target
 
@@ -156,17 +172,16 @@ fun processTargetsForProject(
       if (hasCiTestTarget && isCompileTestTask) {
         // Find the matching test task for this compile task
         // We need to match based on the actual dependencies between tasks
-        val matchingTestTasks =
-            testTasks.filter { testTask ->
-              if (testTask is Test) {
-                // Check if the test task's classpath includes the compile task's outputs
-                val testClasspath = testTask.classpath.files
-                val compileOutputs = task.outputs.files.files
-                compileOutputs.any { output -> testClasspath.contains(output) }
-              } else {
-                false
-              }
-            }
+        val matchingTestTasks = testTasks.filter { testTask ->
+          if (testTask is Test) {
+            // Check if the test task's classpath includes the compile task's outputs
+            val testClasspath = testTask.classpath.files
+            val compileOutputs = task.outputs.files.files
+            compileOutputs.any { output -> testClasspath.contains(output) }
+          } else {
+            false
+          }
+        }
 
         matchingTestTasks.forEach {
           val ciTestTargetName =
@@ -185,7 +200,8 @@ fun processTargetsForProject(
               projectRoot,
               workspaceRoot,
               ciTestTargetName,
-              gitIgnoreClassifier)
+              gitIgnoreClassifier,
+          )
         }
       }
 
@@ -204,8 +220,10 @@ fun processTargetsForProject(
                   hasCiTestTarget && dependsOn.startsWith("${project.name}:") -> {
                     val taskName = dependsOn.removePrefix("${project.name}:")
                     // Check if it's a test task that's not the default test target
-                    if (testTasks.any { it.name == taskName } &&
-                        applyPrefix(taskName) != testTargetName) {
+                    if (
+                        testTasks.any { it.name == taskName } &&
+                            applyPrefix(taskName) != testTargetName
+                    ) {
                       "${project.name}:$ciTestTargetBaseName-$taskName"
                     } else {
                       dependency
@@ -220,7 +238,8 @@ fun processTargetsForProject(
                   "dependsOn" to replacedDependencies,
                   "executor" to "nx:noop",
                   "cache" to true,
-                  "metadata" to getMetadata("Runs Gradle Check in CI", projectBuildPath, "check"))
+                  "metadata" to getMetadata("Runs Gradle Check in CI", projectBuildPath, "check"),
+              )
 
           targets[ciCheckTargetName] = newTarget
           ensureTargetGroupExists(targetGroups, testCiTargetGroup)
@@ -245,7 +264,8 @@ fun processTargetsForProject(
                   "dependsOn" to replacedDependencies,
                   "executor" to "nx:noop",
                   "cache" to true,
-                  "metadata" to getMetadata("Runs Gradle Build in CI", projectBuildPath, "build"))
+                  "metadata" to getMetadata("Runs Gradle Build in CI", projectBuildPath, "build"),
+              )
 
           targets[ciBuildTargetName] = newTarget
           ensureTargetGroupExists(targetGroups, "build")

@@ -29,7 +29,8 @@ class ProcessTaskUtilsTest {
     assertEquals("{projectRoot}/src/main/java", replaceRootInPath(path, projectRoot, workspaceRoot))
     assertEquals(
         "{workspaceRoot}/project/src/main/java",
-        replaceRootInPath(path, "/other/path", workspaceRoot))
+        replaceRootInPath(path, "/other/path", workspaceRoot),
+    )
     assertNull(replaceRootInPath("/external/other", projectRoot, workspaceRoot))
   }
 
@@ -102,7 +103,8 @@ class ProcessTaskUtilsTest {
             externalNodes = mutableMapOf(),
             dependencies = mutableSetOf(),
             targetNameOverrides = emptyMap(),
-            gitIgnoreClassifier = gitIgnoreClassifier)
+            gitIgnoreClassifier = gitIgnoreClassifier,
+        )
 
     assertEquals(true, result["cache"])
     assertEquals(result["executor"], "@nx/gradle:gradle")
@@ -147,13 +149,20 @@ class ProcessTaskUtilsTest {
       val gitIgnoreClassifier = GitIgnoreClassifier(java.io.File(workspaceRoot))
       val result =
           getInputsForTask(
-              null, mainTask, projectRoot, workspaceRoot, mutableMapOf(), gitIgnoreClassifier)
+              null,
+              mainTask,
+              projectRoot,
+              workspaceRoot,
+              mutableMapOf(),
+              gitIgnoreClassifier,
+          )
 
       assertNotNull(result)
 
       // Should contain dependentTasksOutputFiles for the output
       assertTrue(
-          result!!.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/output.jar" })
+          result!!.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/output.jar" },
+      )
 
       // Should contain the non-conflicting input file
       assertTrue(result.any { it == "{projectRoot}/src/main.kt" })
@@ -177,19 +186,27 @@ class ProcessTaskUtilsTest {
       val gitIgnoreClassifier = GitIgnoreClassifier(java.io.File(workspaceRoot))
       val result =
           getInputsForTask(
-              null, mainTask, projectRoot, workspaceRoot, mutableMapOf(), gitIgnoreClassifier)
+              null,
+              mainTask,
+              projectRoot,
+              workspaceRoot,
+              mutableMapOf(),
+              gitIgnoreClassifier,
+          )
 
       assertNotNull(result)
 
       // File should get exact path
       assertTrue(
-          result!!.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/app.jar" })
+          result!!.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/app.jar" },
+      )
 
       // Directory should get glob pattern
       assertTrue(
           result.any {
             it is Map<*, *> && (it["dependentTasksOutputFiles"] as String).endsWith("/**/*")
-          })
+          },
+      )
     }
 
     @Test
@@ -219,12 +236,19 @@ class ProcessTaskUtilsTest {
               projectRoot,
               workspaceRoot,
               mutableMapOf(),
-              gitIgnoreClassifier)
+              gitIgnoreClassifier,
+          )
 
       // Test without pre-computed (should compute internally)
       val resultWithoutPreComputed =
           getInputsForTask(
-              null, mainTask, projectRoot, workspaceRoot, mutableMapOf(), gitIgnoreClassifier)
+              null,
+              mainTask,
+              projectRoot,
+              workspaceRoot,
+              mutableMapOf(),
+              gitIgnoreClassifier,
+          )
 
       // Both results should be identical
       assertNotNull(resultWithPreComputed)
@@ -235,11 +259,13 @@ class ProcessTaskUtilsTest {
       assertTrue(
           resultWithPreComputed.any {
             it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/output.jar"
-          })
+          },
+      )
       assertTrue(
           resultWithoutPreComputed.any {
             it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/output.jar"
-          })
+          },
+      )
 
       // Should contain the input file
       assertTrue(resultWithPreComputed.any { it == "{projectRoot}/src/main.kt" })
@@ -302,7 +328,8 @@ class ProcessTaskUtilsTest {
       val multipleOutputs =
           listOf(
               java.io.File("$workspaceRoot/reports/test.xml"),
-              java.io.File("$workspaceRoot/reports/coverage"))
+              java.io.File("$workspaceRoot/reports/coverage"),
+          )
       dependentTask3.outputs.files(multipleOutputs)
 
       // Create main task that depends on all three
@@ -313,7 +340,8 @@ class ProcessTaskUtilsTest {
       val inputFiles =
           listOf(
               java.io.File("$workspaceRoot/src/main.kt"),
-              java.io.File("$workspaceRoot/config/app.properties"))
+              java.io.File("$workspaceRoot/config/app.properties"),
+          )
       mainTask.inputs.files(inputFiles)
 
       // Get dependsOnTasks once and reuse
@@ -326,30 +354,35 @@ class ProcessTaskUtilsTest {
               projectRoot,
               workspaceRoot,
               mutableMapOf(),
-              gitIgnoreClassifier)
+              gitIgnoreClassifier,
+          )
 
       assertNotNull(result)
 
       // Should contain dependentTasksOutputFiles for file output (exact path)
       assertTrue(
-          result!!.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/app.jar" })
+          result!!.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "dist/app.jar" },
+      )
 
       // Should contain dependentTasksOutputFiles for directory output (with /**/* pattern)
       assertTrue(
           result.any {
             it is Map<*, *> && (it["dependentTasksOutputFiles"] as String) == "build/classes/**/*"
-          })
+          },
+      )
 
       // Should contain dependentTasksOutputFiles for test report file
       assertTrue(
-          result.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "reports/test.xml" })
+          result.any { it is Map<*, *> && it["dependentTasksOutputFiles"] == "reports/test.xml" },
+      )
 
       // Should contain dependentTasksOutputFiles for coverage directory (with /**/* pattern)
       assertTrue(
           result.any {
             it is Map<*, *> &&
                 (it["dependentTasksOutputFiles"] as String) == "reports/coverage/**/*"
-          })
+          },
+      )
 
       // Should contain regular input files
       assertTrue(result.any { it == "{projectRoot}/src/main.kt" })
@@ -357,8 +390,9 @@ class ProcessTaskUtilsTest {
 
       // Verify we have the expected number of dependentTasksOutputFiles entries (4 outputs from 3
       // tasks)
-      val dependentTasksOutputFilesCount =
-          result.count { it is Map<*, *> && it.containsKey("dependentTasksOutputFiles") }
+      val dependentTasksOutputFilesCount = result.count {
+        it is Map<*, *> && it.containsKey("dependentTasksOutputFiles")
+      }
       assertEquals(4, dependentTasksOutputFilesCount)
 
       // Verify we have the expected number of regular input files (2)
@@ -381,7 +415,8 @@ class ProcessTaskUtilsTest {
           *.log
           dist
           """
-              .trimIndent())
+              .trimIndent(),
+      )
 
       val mainTask = project.tasks.register("mainTask").get()
 
@@ -399,7 +434,13 @@ class ProcessTaskUtilsTest {
       val gitIgnoreClassifier = GitIgnoreClassifier(java.io.File(workspaceRoot))
       val result =
           getInputsForTask(
-              null, mainTask, projectRoot, workspaceRoot, mutableMapOf(), gitIgnoreClassifier)
+              null,
+              mainTask,
+              projectRoot,
+              workspaceRoot,
+              mutableMapOf(),
+              gitIgnoreClassifier,
+          )
 
       assertNotNull(result)
 
@@ -413,13 +454,15 @@ class ProcessTaskUtilsTest {
       assertTrue(
           result.any {
             it is Map<*, *> && (it["dependentTasksOutputFiles"] as String).contains("build")
-          })
+          },
+      )
 
       // Log file should be dependentTasksOutputFiles (matches gitignore)
       assertTrue(
           result.any {
             it is Map<*, *> && (it["dependentTasksOutputFiles"] as String).contains("log")
-          })
+          },
+      )
     }
 
     @Test
@@ -435,7 +478,8 @@ class ProcessTaskUtilsTest {
           target
           dist
           """
-              .trimIndent())
+              .trimIndent(),
+      )
 
       val mainTask = project.tasks.register("mainTask").get()
 
@@ -450,7 +494,13 @@ class ProcessTaskUtilsTest {
       val gitIgnoreClassifier = GitIgnoreClassifier(java.io.File(workspaceRoot))
       val result =
           getInputsForTask(
-              null, mainTask, projectRoot, workspaceRoot, mutableMapOf(), gitIgnoreClassifier)
+              null,
+              mainTask,
+              projectRoot,
+              workspaceRoot,
+              mutableMapOf(),
+              gitIgnoreClassifier,
+          )
 
       assertNotNull(result)
 
@@ -459,12 +509,14 @@ class ProcessTaskUtilsTest {
       assertTrue(
           result.any {
             it is Map<*, *> && (it["dependentTasksOutputFiles"] as String).contains("Main.class")
-          })
+          },
+      )
 
       assertTrue(
           result.any {
             it is Map<*, *> && (it["dependentTasksOutputFiles"] as String).contains("dist")
-          })
+          },
+      )
     }
   }
 
@@ -497,7 +549,8 @@ class ProcessTaskUtilsTest {
             externalNodes = mutableMapOf(),
             dependencies = mutableSetOf(),
             targetNameOverrides = emptyMap(),
-            gitIgnoreClassifier = gitIgnoreClassifier)
+            gitIgnoreClassifier = gitIgnoreClassifier,
+        )
 
     assertNotNull(result)
 
@@ -520,6 +573,7 @@ class ProcessTaskUtilsTest {
     assertTrue(
         inputs.any {
           it is Map<*, *> && (it["dependentTasksOutputFiles"] as String) == "build/classes/**/*"
-        })
+        },
+    )
   }
 }
