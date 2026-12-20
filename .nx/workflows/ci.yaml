@@ -74,3 +74,100 @@ launch-templates:
     image: 'us-east1-docker.pkg.dev/nxcloudoperations/nx-cloud/nx-agents-base-images:ubuntu22.04-node20.19-v1'
     env: *common-env-vars
     init-steps: *common-init-steps
+
+worker-templates:
+  default:
+    small: 1 linux-large; 1 linux-extra-large
+    medium: 2 linux-large; 2 linux-extra-large
+    large: 4 linux-large; 3 linux-extra-large
+    stop-after: [e2e]
+    assignment-rules:
+      - projects:
+          - e2e-gradle
+        targets:
+          - e2e-ci**
+        run-on:
+          - agent: linux-extra-large
+            parallelism: 1
+
+      - projects:
+          - nx
+          - workspace
+          - remix
+          - nx-maven-plugin
+        targets:
+          - install
+          - test
+        run-on:
+          - agent: linux-large
+            parallelism: 1
+          - agent: linux-extra-large
+            parallelism: 1
+
+      - projects:
+          - e2e-release
+          - e2e-angular
+          - e2e-react
+          - e2e-next
+          - e2e-web
+          - e2e-eslint
+          - e2e-remix
+          - e2e-cypress
+          - e2e-docker
+          - e2e-js
+          - e2e-nx-init
+          - e2e-dotnet
+          - e2e-workspace-create
+          - e2e-rollup
+        targets:
+          - e2e-ci**
+        run-on:
+          - agent: linux-large
+            parallelism: 1
+          - agent: linux-extra-large
+            parallelism: 1
+
+      # All other e2e tests can run in parallel
+      - targets:
+          - e2e-ci**
+        run-on:
+          - agent: linux-large
+            parallelism: 2
+          - agent: linux-extra-large
+            parallelism: 3
+
+      # These projects should not need to be isolated.
+      - projects:
+          - nx-dev
+        targets:
+          - build*
+        run-on:
+          - agent: linux-extra-large
+            parallelism: 1
+      - projects:
+          - angular
+          - react
+        targets:
+          - test
+        run-on:
+          - agent: linux-extra-large
+            parallelism: 1
+
+      - targets:
+          - lint
+        run-on:
+          - agent: linux-large
+            parallelism: 6
+          - agent: linux-extra-large
+            parallelism: 6
+
+      - targets:
+          - "*"
+        run-on:
+          - agent: linux-large
+            parallelism: 3
+          - agent: linux-extra-large
+            parallelism: 3
+
+self-healing:
+  auto-apply-patterns: ['*format:check*', '*sync:check*', '*conformance:check*', '*format-native*', '*lint-native*', '*lint*', '*astro-docs:validate-links*']
