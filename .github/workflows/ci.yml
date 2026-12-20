@@ -16,7 +16,8 @@ env:
 
 jobs:
   main-linux:
-    runs-on: ubuntu-latest
+    # The pinned Playwright release does not support Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     env:
       NX_E2E_CI_CACHE_KEY: e2e-github-linux
       NX_DAEMON: 'true'
@@ -36,6 +37,9 @@ jobs:
         with:
           fetch-depth: 0
           filter: tree:0
+
+      - name: Validate .NET project graph analyzer
+        run: dotnet build packages/dotnet/analyzer/MsbuildAnalyzer.csproj -c Release -warnaserror -p:NuGetAuditMode=all
 
       - name: Fetch Master
         run: git fetch origin master:master
